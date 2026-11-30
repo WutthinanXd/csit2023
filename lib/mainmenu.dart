@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'teacher_list_screen.dart';
+
 class MainMenu extends StatefulWidget {
   final String firstname;
   final String lastname;
@@ -76,6 +78,13 @@ class _MainMenuState extends State<MainMenu> {
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),
+    );
+  }
+
+  void _openTeacherList() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const TeacherListScreen()),
     );
   }
 
@@ -432,7 +441,13 @@ class _MainMenuState extends State<MainMenu> {
                   width: width,
                   child: _MainMenuTile(
                     data: _mainMenus[i],
-                    onTap: () => _openMenu(_mainMenus[i].title),
+                    onTap: () {
+                      if (i == 0) {
+                        _openTeacherList();
+                      } else {
+                        _openMenu(_mainMenus[i].title);
+                      }
+                    },
                   ),
                 ),
                 if (i != _mainMenus.length - 1) SizedBox(width: spacing),
