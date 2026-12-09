@@ -1,7 +1,9 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:file_picker/file_picker.dart';
+
 import 'dart:typed_data';
 import 'dart:html' as html;
 import 'dart:ui_web' as ui_web;
@@ -10,7 +12,6 @@ import 'dart:ui_web' as ui_web;
 /// เปลี่ยน API_BASE_URL ให้ตรงกับเครื่อง Server ของคุณ
 class TeacherListScreen extends StatefulWidget {
   const TeacherListScreen({super.key});
-
   @override
   State<TeacherListScreen> createState() => _TeacherListScreenState();
 }
@@ -21,12 +22,10 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
   static const String apiBaseUrl = 'http://localhost/csit2023';
   static const String apiUrl = '$apiBaseUrl/teacher_api.php';
   static const String imageBaseUrl = '$apiBaseUrl/uploads/teachers/';
-
   final TextEditingController _searchController = TextEditingController();
   List<Map<String, dynamic>> _teachers = [];
   bool _isLoading = false;
   String? _errorMessage;
-
   @override
   void initState() {
     super.initState();
@@ -44,37 +43,30 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
       _isLoading = true;
       _errorMessage = null;
     });
-
     try {
       final response = await http
           .get(Uri.parse(apiUrl), headers: {'Accept': 'application/json'})
           .timeout(const Duration(seconds: 20));
-
       if (response.statusCode != 200) {
         throw Exception('Server ตอบกลับ HTTP ${response.statusCode}');
       }
-
       final dynamic decoded = jsonDecode(utf8.decode(response.bodyBytes));
       if (decoded is! Map<String, dynamic>) {
         throw Exception('รูปแบบข้อมูล JSON ไม่ถูกต้อง');
       }
-
       if (decoded['status'] != 'success') {
         throw Exception(
-          decoded['message']?.toString() ?? 'อ่านข้อมูลไม่สำเร็จ',
+          decoded['message']?.toString() ?? 'อ่านข้อมูลไม่สําเร็จ',
         );
       }
-
       final dynamic rows = decoded['teachers'];
       if (rows is! List) {
         throw Exception('ไม่พบรายการ teachers ใน JSON');
       }
-
       final loaded = rows
           .whereType<Map>()
           .map((row) => Map<String, dynamic>.from(row))
           .toList();
-
       for (final teacher in loaded) {
         debugPrint(
           'Teacher ${teacher['teacher_id']} | '
@@ -83,7 +75,6 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
           'resolved=${_teacherImageUrl(teacher)}',
         );
       }
-
       if (!mounted) return;
       setState(() {
         _teachers = loaded;
@@ -101,10 +92,8 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
   List<Map<String, dynamic>> get _filteredTeachers {
     final keyword = _searchController.text.trim().toLowerCase();
     if (keyword.isEmpty) return _teachers;
-
     return _teachers.where((teacher) {
       final id = (teacher['teacher_id'] ?? '').toString().toLowerCase();
-
       final name = (teacher['teacher_name'] ?? '').toString().toLowerCase();
       final surname = (teacher['teacher_surname'] ?? '')
           .toString()
@@ -119,28 +108,23 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
   String _teacherImageUrl(Map<String, dynamic> teacher) {
     // ใช้ image_url ที่ API ส่งมาก่อน หากเป็น URL แบบ relative ให้เติม apiBaseUrl
     final apiImageUrl = (teacher['image_url'] ?? '').toString().trim();
-
     if (apiImageUrl.isNotEmpty) {
       if (apiImageUrl.startsWith('http://') ||
           apiImageUrl.startsWith('https://')) {
         return apiImageUrl;
       }
-
       final relativePath = apiImageUrl.replaceFirst(RegExp(r'^/+'), '');
       return '$apiBaseUrl/$relativePath';
     }
-
     // หาก API ไม่ส่ง image_url ให้สร้างจาก image_file
     final fileName = (teacher['image_file'] ?? '').toString().trim();
     if (fileName.isEmpty) return '';
-
     return '$imageBaseUrl${Uri.encodeComponent(fileName)}';
   }
 
   @override
   Widget build(BuildContext context) {
     final filtered = _filteredTeachers;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -172,7 +156,6 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
         onPressed: _showAddTeacherDialog,
         backgroundColor: const Color(0xFF7B2CBF),
         foregroundColor: const Color.fromARGB(255, 222, 230, 178),
-
         elevation: 4,
         icon: const Icon(Icons.add),
         label: const Text(
@@ -193,7 +176,7 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                 suffixIcon: _searchController.text.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'ล้างคำค้นหา',
+                        tooltip: 'ล้างคําค้นหา',
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _searchController.clear();
@@ -226,6 +209,7 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
   Future<Map<String, dynamic>> _insertTeacher({
     required String teacherId,
     required String teacherName,
+
     required String teacherSurname,
     required String departId,
     required String imageName,
@@ -237,27 +221,23 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
     request.fields['teacher_name'] = teacherName;
     request.fields['teacher_surname'] = teacherSurname;
     request.fields['depart_id'] = departId;
-
     request.files.add(
       http.MultipartFile.fromBytes('image', imageBytes, filename: imageName),
     );
-
     final streamedResponse = await request.send().timeout(
       const Duration(seconds: 60),
     );
     final response = await http.Response.fromStream(streamedResponse);
-
     if (response.statusCode != 200) {
       throw Exception('Server ตอบกลับ HTTP ${response.statusCode}');
     }
-
     final dynamic decoded = jsonDecode(utf8.decode(response.bodyBytes));
     if (decoded is! Map<String, dynamic>) {
       throw Exception('รูปแบบข้อมูลตอบกลับจาก Server ไม่ถูกต้อง');
     }
     if (decoded['status'] != 'success') {
       throw Exception(
-        decoded['message']?.toString() ?? 'บันทึกข้อมูลอาจารย์ไม่สำเร็จ',
+        decoded['message']?.toString() ?? 'บันทึกข้อมูลอาจารย์ไม่สําเร็จ',
       );
     }
     return decoded;
@@ -278,29 +258,25 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
     request.fields['teacher_name'] = teacherName;
     request.fields['teacher_surname'] = teacherSurname;
     request.fields['depart_id'] = departId;
-
     if (imageBytes != null && imageName != null) {
       request.files.add(
         http.MultipartFile.fromBytes('image', imageBytes, filename: imageName),
       );
     }
-
     final streamedResponse = await request.send().timeout(
       const Duration(seconds: 60),
     );
     final response = await http.Response.fromStream(streamedResponse);
-
     if (response.statusCode != 200) {
       throw Exception('Server ตอบกลับ HTTP ${response.statusCode}');
     }
-
     final dynamic decoded = jsonDecode(utf8.decode(response.bodyBytes));
     if (decoded is! Map<String, dynamic>) {
       throw Exception('รูปแบบข้อมูลตอบกลับจาก Server ไม่ถูกต้อง');
     }
     if (decoded['status'] != 'success') {
       throw Exception(
-        decoded['message']?.toString() ?? 'แก้ไขข้อมูลอาจารย์ไม่สำเร็จ',
+        decoded['message']?.toString() ?? 'แก้ไขข้อมูลอาจารย์ไม่สําเร็จ',
       );
     }
     return decoded;
@@ -309,30 +285,24 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
   // ดึงรายการสาขาวิชาจาก department_api.php
   Future<List<Map<String, dynamic>>> _fetchDepartments() async {
     final departmentApiUrl = '$apiBaseUrl/department_api.php';
-
     final response = await http
         .get(
           Uri.parse(departmentApiUrl),
           headers: {'Accept': 'application/json'},
         )
         .timeout(const Duration(seconds: 20));
-
     if (response.statusCode != 200) {
       throw Exception('ไม่สามารถโหลดสาขาวิชาได้ (HTTP ${response.statusCode})');
     }
-
     final dynamic decoded = jsonDecode(utf8.decode(response.bodyBytes));
-
     if (decoded is! Map<String, dynamic>) {
       throw Exception('รูปแบบข้อมูลสาขาวิชาไม่ถูกต้อง');
     }
-
     if (decoded['status'] != 'success') {
       throw Exception(
-        decoded['message']?.toString() ?? 'โหลดข้อมูลสาขาวิชาไม่สำเร็จ',
+        decoded['message']?.toString() ?? 'โหลดข้อมูลสาขาวิชาไม่สําเร็จ',
       );
     }
-
     // รองรับ JSON ที่ส่งรายการใน key departments
     final dynamic rows = decoded['departments'];
     if (rows is! List) {
@@ -352,16 +322,13 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
     final idController = TextEditingController();
     final nameController = TextEditingController();
     final surnameController = TextEditingController();
-
     List<Map<String, dynamic>> departments = [];
     bool isLoadingDepartments = true;
     String? departmentError;
     String? selectedDepartmentId;
-
     PlatformFile? selectedImage;
     Uint8List? selectedImageBytes;
     bool isSaving = false;
-
     try {
       departments = await _fetchDepartments();
     } catch (e) {
@@ -369,14 +336,12 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
     } finally {
       isLoadingDepartments = false;
     }
-
     if (!mounted) {
       idController.dispose();
       nameController.dispose();
       surnameController.dispose();
       return;
     }
-
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
@@ -401,6 +366,7 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                         controller: idController,
                         decoration: const InputDecoration(
                           labelText: 'รหัสอาจารย์',
+
                           hintText: 'เช่น 01',
                           prefixIcon: Icon(Icons.badge_outlined),
                         ),
@@ -422,7 +388,6 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                         ),
                       ),
                       const SizedBox(height: 10),
-
                       // Dropdown เลือกสาขาวิชา
                       if (isLoadingDepartments)
                         const Padding(
@@ -436,8 +401,9 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                                   strokeWidth: 2,
                                 ),
                               ),
+
                               SizedBox(width: 12),
-                              Text('กำลังโหลดสาขาวิชา...'),
+                              Text('กําลังโหลดสาขาวิชา...'),
                             ],
                           ),
                         )
@@ -471,6 +437,7 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                                       departmentError = e
                                           .toString()
                                           .replaceFirst('Exception: ', '');
+
                                       isLoadingDepartments = false;
                                     });
                                   }
@@ -509,9 +476,7 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                                   });
                                 },
                         ),
-
                       const SizedBox(height: 14),
-
                       // ปุ่ม Browse เลือกรูปภาพจากเครื่อง
                       Align(
                         alignment: Alignment.centerLeft,
@@ -519,10 +484,8 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                           onPressed: () async {
                             final PlatformFile? pickedFile =
                                 await FilePicker.pickFile(type: FileType.image);
-
                             if (pickedFile != null) {
                               final imageBytes = await pickedFile.readAsBytes();
-
                               setDialogState(() {
                                 selectedImage = pickedFile;
                                 selectedImageBytes = imageBytes;
@@ -541,6 +504,7 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                             child: Image.memory(
                               selectedImageBytes!,
                               height: 120,
+
                               width: 120,
                               fit: BoxFit.cover,
                             ),
@@ -576,6 +540,7 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
+
                   child: const Text('ยกเลิก'),
                 ),
                 FilledButton.icon(
@@ -585,7 +550,6 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                           final teacherId = idController.text.trim();
                           final teacherName = nameController.text.trim();
                           final teacherSurname = surnameController.text.trim();
-
                           if (teacherId.isEmpty ||
                               teacherName.isEmpty ||
                               teacherSurname.isEmpty ||
@@ -599,7 +563,6 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                             );
                             return;
                           }
-
                           if (selectedImage == null ||
                               selectedImageBytes == null) {
                             ScaffoldMessenger.of(this.context).showSnackBar(
@@ -609,11 +572,9 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                             );
                             return;
                           }
-
                           setDialogState(() {
                             isSaving = true;
                           });
-
                           try {
                             final result = await _insertTeacher(
                               teacherId: teacherId,
@@ -623,17 +584,15 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                               imageName: selectedImage!.name,
                               imageBytes: selectedImageBytes!,
                             );
-
                             if (!mounted) return;
                             Navigator.pop(dialogContext);
                             await fetchTeachers();
-
                             if (!mounted) return;
                             ScaffoldMessenger.of(this.context).showSnackBar(
                               SnackBar(
                                 content: Text(
                                   result['message']?.toString() ??
-                                      'เพิ่มข้อมูลอาจารย์สำเร็จ',
+                                      'เพิ่มข้อมูลอาจารย์สําเร็จ',
                                 ),
                                 backgroundColor: Colors.green,
                               ),
@@ -662,7 +621,7 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                           ),
                         )
                       : const Icon(Icons.save_outlined),
-                  label: Text(isSaving ? 'กำลังบันทึก...' : 'บันทึก'),
+                  label: Text(isSaving ? 'กําลังบันทึก...' : 'บันทึก'),
                 ),
               ],
             );
@@ -670,7 +629,6 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
         );
       },
     );
-
     idController.dispose();
     nameController.dispose();
     surnameController.dispose();
@@ -686,7 +644,6 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
     final surnameController = TextEditingController(
       text: (teacher['teacher_surname'] ?? '').toString(),
     );
-
     List<Map<String, dynamic>> departments = [];
     bool isLoadingDepartments = true;
     String? departmentError;
@@ -694,12 +651,10 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
     String? selectedDepartmentId = existingDepartmentId.isEmpty
         ? null
         : existingDepartmentId;
-
     PlatformFile? selectedImage;
     Uint8List? selectedImageBytes;
     final currentImageUrl = _teacherImageUrl(teacher);
     bool isSaving = false;
-
     try {
       departments = await _fetchDepartments();
     } catch (e) {
@@ -707,14 +662,12 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
     } finally {
       isLoadingDepartments = false;
     }
-
     if (!mounted) {
       idController.dispose();
       nameController.dispose();
       surnameController.dispose();
       return;
     }
-
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
@@ -761,7 +714,6 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                         ),
                       ),
                       const SizedBox(height: 10),
-
                       // Dropdown เลือกสาขาวิชา
                       if (isLoadingDepartments)
                         const Padding(
@@ -776,7 +728,7 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                                 ),
                               ),
                               SizedBox(width: 12),
-                              Text('กำลังโหลดสาขาวิชา...'),
+                              Text('กําลังโหลดสาขาวิชา...'),
                             ],
                           ),
                         )
@@ -786,6 +738,7 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                           children: [
                             Text(
                               departmentError!,
+
                               style: const TextStyle(
                                 color: Colors.red,
                                 fontSize: 12,
@@ -848,9 +801,7 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                                   });
                                 },
                         ),
-
                       const SizedBox(height: 14),
-
                       // แสดงรูปภาพปัจจุบัน และอนุญาตให้เลือกรูปใหม่แทน
                       if (selectedImage == null &&
                           currentImageUrl.isNotEmpty) ...[
@@ -863,7 +814,6 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                         const SizedBox(height: 6),
                         const Text('รูปภาพปัจจุบัน'),
                       ],
-
                       // ปุ่ม Browse เลือกรูปภาพใหม่ (ไม่เลือกก็ได้)
                       Align(
                         alignment: Alignment.centerLeft,
@@ -871,10 +821,8 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                           onPressed: () async {
                             final PlatformFile? pickedFile =
                                 await FilePicker.pickFile(type: FileType.image);
-
                             if (pickedFile != null) {
                               final imageBytes = await pickedFile.readAsBytes();
-
                               setDialogState(() {
                                 selectedImage = pickedFile;
                                 selectedImageBytes = imageBytes;
@@ -937,7 +885,6 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                           final teacherId = idController.text.trim();
                           final teacherName = nameController.text.trim();
                           final teacherSurname = surnameController.text.trim();
-
                           if (teacherId.isEmpty ||
                               teacherName.isEmpty ||
                               teacherSurname.isEmpty ||
@@ -951,31 +898,28 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                             );
                             return;
                           }
-
                           setDialogState(() {
                             isSaving = true;
                           });
-
                           try {
                             final result = await _updateTeacher(
                               teacherId: teacherId,
                               teacherName: teacherName,
                               teacherSurname: teacherSurname,
+
                               departId: selectedDepartmentId!,
                               imageName: selectedImage?.name,
                               imageBytes: selectedImageBytes,
                             );
-
                             if (!mounted) return;
                             Navigator.pop(dialogContext);
                             await fetchTeachers();
-
                             if (!mounted) return;
                             ScaffoldMessenger.of(this.context).showSnackBar(
                               SnackBar(
                                 content: Text(
                                   result['message']?.toString() ??
-                                      'แก้ไขข้อมูลอาจารย์สำเร็จ',
+                                      'แก้ไขข้อมูลอาจารย์สําเร็จ',
                                 ),
                                 backgroundColor: Colors.green,
                               ),
@@ -1004,7 +948,7 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
                           ),
                         )
                       : const Icon(Icons.save_outlined),
-                  label: Text(isSaving ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข'),
+                  label: Text(isSaving ? 'กําลังบันทึก...' : 'บันทึกการแก้ไข'),
                 ),
               ],
             );
@@ -1012,17 +956,170 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
         );
       },
     );
-
     idController.dispose();
     nameController.dispose();
     surnameController.dispose();
+  }
+
+  // กําหนดสถานะ void = 1 เพื่อยกเลิก/ซ่อนข้อมูลอาจารย์
+  Future<Map<String, dynamic>> _voidTeacher({required String teacherId}) async {
+    final request = http.MultipartRequest('POST', Uri.parse(apiUrl));
+    request.fields['action'] = 'void';
+    request.fields['teacher_id'] = teacherId;
+    request.fields['void'] = '1';
+    final streamedResponse = await request.send().timeout(
+      const Duration(seconds: 60),
+    );
+    final response = await http.Response.fromStream(streamedResponse);
+    if (response.statusCode != 200) {
+      throw Exception('Server ตอบกลับ HTTP ${response.statusCode}');
+    }
+    final dynamic decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    if (decoded is! Map<String, dynamic>) {
+      throw Exception('รูปแบบข้อมูลตอบกลับจาก Server ไม่ถูกต้อง');
+    }
+    if (decoded['status'] != 'success') {
+      throw Exception(
+        decoded['message']?.toString() ?? 'ยกเลิกข้อมูลอาจารย์ไม่สําเร็จ',
+      );
+    }
+    return decoded;
+  }
+
+  // แสดงรายละเอียดและยืนยันก่อนกําหนด void = 1
+  Future<void> _showVoidTeacherDialog(Map<String, dynamic> teacher) async {
+    final teacherId = (teacher['teacher_id'] ?? '').toString();
+    final teacherName = [
+      (teacher['teacher_name'] ?? '').toString(),
+      (teacher['teacher_surname'] ?? '').toString(),
+    ].where((part) => part.isNotEmpty).join(' ');
+    bool isSubmitting = false;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Row(
+                children: [
+                  Icon(Icons.delete_outline, color: Colors.red),
+                  SizedBox(width: 8),
+                  Expanded(child: Text('ยืนยันการยกเลิกข้อมูลอาจารย์')),
+                ],
+              ),
+              content: SingleChildScrollView(
+                child: SizedBox(
+                  width: 420,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildAvatar(teacher, radius: 48),
+                      const SizedBox(height: 14),
+                      Text(
+                        teacherName.isEmpty ? 'ไม่ระบุชื่อ' : teacherName,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _detailRow('รหัสอาจารย์', teacherId),
+                      _detailRow('ชื่อ', teacher['teacher_name']),
+                      _detailRow('นามสกุล', teacher['teacher_surname']),
+                      _detailRow('รหัสสาขา', teacher['depart_id']),
+                      _detailRow('ชื่อสาขา', teacher['depart_name']),
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: Colors.red.withOpacity(0.25),
+                          ),
+                        ),
+                        child: const Text(
+                          'เมื่อยืนยัน ระบบจะส่งค่า void = 1 ไปยัง API '
+                          'เพื่อเปลี่ยนสถานะข้อมูลอาจารย์ '
+                          'รายการนี้จะไม่แสดงในรายการ หาก API กรองข้อมูล void = 0',
+                          style: TextStyle(color: Colors.red),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSubmitting
+                      ? null
+                      : () => Navigator.pop(dialogContext),
+                  child: const Text('ยกเลิก'),
+                ),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: isSubmitting
+                      ? null
+                      : () async {
+                          setDialogState(() => isSubmitting = true);
+                          try {
+                            final result = await _voidTeacher(
+                              teacherId: teacherId,
+                            );
+
+                            if (!mounted) return;
+                            Navigator.pop(dialogContext);
+                            await fetchTeachers();
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(this.context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  result['message']?.toString() ?? 'เปลี่ยนสถานะอาจารย์เป็น void = 1 สําเร็จ',
+                                ),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                          } catch (e) {
+                            setDialogState(() => isSubmitting = false);
+                            ScaffoldMessenger.of(this.context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  e.toString().replaceFirst('Exception: ', ''),
+                                ),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        },
+                  icon: isSubmitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.check),
+                  label: Text(isSubmitting ? 'กําลังยืนยัน...' : 'ยืนยัน'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   Widget _buildContent(List<Map<String, dynamic>> filtered) {
     if (_isLoading && _teachers.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-
     if (_errorMessage != null && _teachers.isEmpty) {
       return Center(
         child: Padding(
@@ -1042,6 +1139,7 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
               ),
               const SizedBox(height: 8),
               Text(_errorMessage!, textAlign: TextAlign.center),
+
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: fetchTeachers,
@@ -1053,7 +1151,6 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
         ),
       );
     }
-
     if (_teachers.isEmpty) {
       return RefreshIndicator(
         onRefresh: fetchTeachers,
@@ -1067,7 +1164,6 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
         ),
       );
     }
-
     if (filtered.isEmpty) {
       return ListView(
         children: const [
@@ -1078,7 +1174,6 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
         ],
       );
     }
-
     return RefreshIndicator(
       onRefresh: fetchTeachers,
       child: ListView.separated(
@@ -1091,7 +1186,6 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
             (teacher['teacher_name'] ?? '').toString(),
             (teacher['teacher_surname'] ?? '').toString(),
           ].where((part) => part.isNotEmpty).join(' ');
-
           return Card(
             elevation: 1,
             clipBehavior: Clip.antiAlias,
@@ -1107,16 +1201,29 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
               ),
               subtitle: Text(
                 'รหัสอาจารย์: ${teacher['teacher_id'] ?? '-'}'
-                '  |  สาขา: ${teacher['depart_name'] ?? '-'}',
+                ' | สาขา: ${teacher['depart_name'] ?? '-'}'
+                '${teacher['void'].toString() == '1' ? ' (ยกเลิก)' : ''}',
+                style: TextStyle(
+                  color: teacher['void'].toString() == '1'
+                      ? Colors.red
+                      : Colors.black87,
+                ),
               ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  IconButton(
-                    tooltip: 'แก้ไขข้อมูลอาจารย์',
-                    icon: const Icon(Icons.edit, color: Colors.deepPurple),
-                    onPressed: () => _showEditTeacherDialog(teacher),
-                  ),
+                  if (teacher['void'].toString() != '1') ...[
+                    IconButton(
+                      tooltip: 'แก้ไขข้อมูลอาจารย์',
+                      icon: const Icon(Icons.edit, color: Colors.deepPurple),
+                      onPressed: () => _showEditTeacherDialog(teacher),
+                    ),
+                    IconButton(
+                      tooltip: 'ยกเลิกข้อมูล',
+                      icon: const Icon(Icons.delete, color: Colors.deepPurple),
+                      onPressed: () => _showVoidTeacherDialog(teacher),
+                    ),
+                  ],
                   const Icon(Icons.chevron_right),
                 ],
               ),
@@ -1138,7 +1245,6 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
         'image_file=$imageFile, image_url=${teacher['image_url']}',
       );
     }
-
     return CircleAvatar(
       radius: radius,
       backgroundColor: Colors.blueGrey.shade50,
@@ -1161,7 +1267,6 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
       (teacher['teacher_name'] ?? '').toString(),
       (teacher['teacher_surname'] ?? '').toString(),
     ].where((part) => part.isNotEmpty).join(' ');
-
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -1202,6 +1307,7 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
   Widget _detailRow(String label, dynamic value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
+
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1220,34 +1326,29 @@ class _TeacherListScreenState extends State<TeacherListScreen> {
 }
 
 /// แสดงรูปภาพเป็นวงกลมบน Flutter Web ด้วย HTML img element
-/// กำหนด border-radius และ object-fit ที่ตัวรูปภาพโดยตรง
+/// กําหนด border-radius และ object-fit ที่ตัวรูปภาพโดยตรง
 class TeacherCircleImage extends StatefulWidget {
   final String imageUrl;
   final double diameter;
   final Widget fallback;
-
   const TeacherCircleImage({
     super.key,
     required this.imageUrl,
     required this.diameter,
     required this.fallback,
   });
-
   @override
   State<TeacherCircleImage> createState() => _TeacherCircleImageState();
 }
 
 class _TeacherCircleImageState extends State<TeacherCircleImage> {
   static int _nextViewId = 0;
-
   late final String _viewType;
   late final html.ImageElement _imageElement;
   bool _hasError = false;
-
   @override
   void initState() {
     super.initState();
-
     _viewType = 'teacher-circle-image-${_nextViewId++}';
     _imageElement = html.ImageElement()
       ..src = widget.imageUrl
@@ -1258,14 +1359,12 @@ class _TeacherCircleImageState extends State<TeacherCircleImage> {
       ..style.objectPosition = 'center'
       ..style.borderRadius = '50%'
       ..style.overflow = 'hidden';
-
     _imageElement.onError.listen((_) {
       if (mounted) {
         setState(() => _hasError = true);
       }
       debugPrint('Teacher image load error: ${widget.imageUrl}');
     });
-
     ui_web.platformViewRegistry.registerViewFactory(
       _viewType,
       (int viewId) => _imageElement,
